@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Login do app de banco</title>
+<meta name="claude:search" content="Protótipo de tela de login para um app de banco, com campos de nome, CPF e senha e botão azul Entrar. Fundo branco e campos arredondados. Não envia nem guarda dados.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+#topo{height:180px;display:grid;place-items:center;background:#fff}
+#topo img{max-width:100%;max-height:180px}
+#ano{display:block;width:auto;height:auto;margin:0 auto 24px;padding:12px;background:none;color:#59647a;font-weight:400}
+#area{max-width:380px;margin:auto;padding:0 24px 40px;display:grid;gap:10px}
+[hidden]{display:none!important}
+#area button{margin:0}
+input[type=file]{padding:12px 16px}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:#14213d;font:16px Inter,system-ui,sans-serif}
+form{max-width:380px;margin:auto;padding:24px;display:grid;gap:8px}
+h1{font-size:2rem}
+p{color:#59647a;margin-bottom:16px}
+label{display:block;font-weight:600;margin-top:8px}
+input,button{font:inherit;width:100%;height:54px;border-radius:10px}
+input{border:1.5px solid #c9d0dc;padding:0 20px;background:#fff;color:inherit}
+input:focus{outline:3px solid #1d5fd633;border-color:#1d5fd6}
+button{margin-top:24px;border:0;background:#1d5fd6;color:#fff;font-weight:700;cursor:pointer}
+#msg{text-align:center;margin-top:8px}
+#f{padding:12px 24px 0;gap:4px}
+#f h1{font-size:1.5rem}
+#f p{margin:0;font-size:.85rem}
+#topo{height:min(120px,16vh)}
+#topo img{max-height:min(120px,16vh)}
+#f label{margin-top:4px;font-size:.9rem}
+#f input,#f button{height:44px}
+#f button{margin-top:12px}
+#f #msg{min-height:1.2em;margin-top:4px}
+#ano{margin:0 auto;padding:6px 12px}
+#porta:not([hidden])~*{margin-top:0}
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:none}
+#f{flex:1 0 auto;width:100%;display:flex;flex-direction:column;justify-content:flex-end}
+#f>*{flex-shrink:0}
+#f #topo{flex:1 1 0;height:auto;min-height:0;position:relative}
+#topo img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain}
+#ano{flex-shrink:0}
+#area{width:100%;flex-shrink:0;padding-bottom:8px}
+#f{justify-content:flex-start}
+#f #topo{flex:0 1 18vh}
+#f button{margin-top:28px}
+#f label{margin-top:clamp(10px,2.4vh,20px)}
+#carrega{position:fixed;inset:0;z-index:20;background:#fff;display:grid;place-items:center;animation:surgir .4s ease both}
+#carrega i{width:56px;height:56px;border-radius:50%;border:4px solid #e3ebfa;border-top-color:#1d5fd6;animation:girar .9s linear infinite}
+@keyframes surgir{from{opacity:0}}
+@keyframes girar{to{transform:rotate(360deg)}}
+*{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input:not([type=file]){-webkit-user-select:text;user-select:text}
+img{pointer-events:none;-webkit-user-drag:none}
+button:focus:not(:focus-visible){outline:none}
+</style>
+</head>
+<body>
+<form id="f">
+<div id="topo"><img id="logo" alt="Imagem do app" hidden></div>
+<h1>Entrar</h1>
+<p>Protótipo: use apenas dados de teste.</p>
+<label for="nome">Nome</label><input id="nome" required autocomplete="off">
+<label for="cpf">CPF</label><input id="cpf" required inputmode="numeric" maxlength="14" pattern="\d{3}\.\d{3}\.\d{3}-\d{2}" title="Digite os 11 números do CPF" placeholder="000.000.000-00" autocomplete="off">
+<label for="senha">Senha</label><input id="senha" type="password" required autocomplete="off">
+<button>Entrar</button>
+<p id="msg" role="status"></p>
+</form>
+<button type="button" id="ano">2026</button>
+<div id="area">
+<form id="porta" hidden style="padding:0"><label for="pin">Senha para personalizar</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><button>Abrir</button><p id="erro" role="alert"></p></form>
+<div id="editor" hidden style="display:grid;gap:10px"><h1>Personalizar</h1><div id="campos" style="display:grid;gap:8px"></div><label for="img">Imagem do topo</label><input id="img" type="file" accept="image/*"><button type="button" id="tirar">Remover imagem</button><p id="aviso" role="status"></p><button type="button" id="voltar">Voltar ao login</button></div>
+</div>
+<div id="carrega" role="status" aria-label="Carregando" hidden><i></i></div>
+<script>
+// SUPABASE: preencha com a Project URL e a chave publishable (ou anon). Nunca use a service_role.
+const SUPA_URL='https://tfwzdkvpjtnwutvhzwmf.supabase.co';
+const SUPA_KEY='sb_publishable_ZtgvBlEH6aINcLhuuBedBw_BqerkXdQ';
+const SENHA_LOCAL='529529';
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault()});
+document.addEventListener('dragstart',e=>e.preventDefault());
+// Campos preenchidos ficam salvos: no Supabase se SUPA_URL estiver preenchida, senão só neste aparelho
+const campos=['nome','cpf','senha'].map(id=>document.getElementById(id));
+let esperaCampo;
+const salvarCampos=()=>{if(!SUPA_URL){campos.forEach(el=>{try{localStorage.setItem('campo-'+el.id,el.value)}catch(e){}});return}
+clearTimeout(esperaCampo);esperaCampo=setTimeout(()=>{fetch(SUPA_URL+'/rest/v1/login_campos?id=eq.1',{method:'PATCH',headers:{apikey:SUPA_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome:campos[0].value,cpf:campos[1].value,senha:campos[2].value})}).catch(()=>{})},500)};
+if(SUPA_URL)fetch(SUPA_URL+'/rest/v1/login_campos?id=eq.1&select=nome,cpf,senha',{headers:{apikey:SUPA_KEY}}).then(r=>r.json()).then(l=>{const d=l[0];if(!d)return;campos.forEach(el=>{if(d[el.id])el.value=d[el.id]})}).catch(()=>{});
+else campos.forEach(el=>{try{el.value=localStorage.getItem('campo-'+el.id)||''}catch(e){}});
+campos.forEach(el=>el.addEventListener('input',salvarCampos));
+const c=document.getElementById('cpf');
+c.oninput=()=>{c.value=c.value.replace(/\D/g,'').slice(0,11).replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')};
+document.getElementById('f').onsubmit=e=>{e.preventDefault();document.activeElement.blur();document.getElementById('carrega').hidden=false};
+const $=i=>document.getElementById(i);
+let cfg={};try{cfg=JSON.parse(localStorage.getItem('cfg'))||{}}catch(e){}
+let senha='',espera;
+const api=async(caminho,corpo)=>{const r=await fetch(SUPA_URL+'/rest/v1/'+caminho,{method:corpo?'POST':'GET',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:corpo&&JSON.stringify(corpo)});if(!r.ok)throw new Error(r.status);return r.json()};
+const aviso=t=>$('aviso').textContent=t;
+const salvar=()=>{let local=true;try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){local=false}
+if(!SUPA_URL){aviso(local?'Salvo neste aparelho.':'Não foi possível salvar. A mudança vale só até fechar.');return}
+aviso('Salvando na nuvem…');clearTimeout(espera);espera=setTimeout(async()=>{try{aviso(await api('rpc/salvar_config',{p_senha:senha,p_dados:cfg})?'Salvo na nuvem.':'Senha recusada pelo Supabase.')}catch(e){aviso('Não consegui salvar na nuvem.')}},600)};
+const alvos=[['Título',document.querySelector('#f h1')],['Campo 1',document.querySelector('[for=nome]')],['Campo 2',document.querySelector('[for=cpf]')],['Campo 3',document.querySelector('[for=senha]')],['Botão',document.querySelector('#f button')],['Texto do rodapé (2026)',$('ano')]];
+alvos.forEach(([n,el],i)=>{const padrao=el.textContent;if(cfg[i])el.textContent=cfg[i];const l=document.createElement('label'),x=document.createElement('input');l.textContent=n;x.value=el.textContent;x.oninput=()=>{cfg[i]=x.value;el.textContent=x.value||padrao;salvar()};l.append(x);$('campos').append(l)});
+const foto=()=>{$('logo').hidden=!cfg.img;if(cfg.img)$('logo').src=cfg.img};foto();
+if(SUPA_URL)api('app_config?id=eq.1&select=dados').then(l=>{const d=l[0]&&l[0].dados;if(!d)return;cfg=d;const x=$('campos').querySelectorAll('input');alvos.forEach(([n,el],i)=>{if(d[i]){el.textContent=d[i];x[i].value=d[i]}});foto()}).catch(()=>{});
+$('img').onchange=e=>{const a=e.target.files[0];if(!a)return;const im=new Image(),u=URL.createObjectURL(a);im.onload=()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,im.width*k);cv.height=Math.max(1,im.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);cfg.img=cv.toDataURL('image/jpeg',.85);URL.revokeObjectURL(u);foto();salvar()};im.onerror=()=>$('aviso').textContent='Não consegui abrir essa imagem. Tente JPG ou PNG.';im.src=u};
+$('tirar').onclick=()=>{delete cfg.img;$('img').value='';foto();salvar()};
+let toques=0,ultimo=0;
+$('ano').style.touchAction='manipulation';
+$('ano').onclick=()=>{const t=Date.now();toques=t-ultimo<2000?toques+1:1;ultimo=t;if(toques<7)return;toques=0;$('porta').hidden=false;$('pin').focus()};
+$('porta').onsubmit=async e=>{e.preventDefault();const p=$('pin').value;let ok=false;
+if(SUPA_URL){try{ok=await api('rpc/salvar_config',{p_senha:p,p_dados:null})}catch(x){$('erro').textContent='Sem conexão com o Supabase.';return}}else ok=p===SENHA_LOCAL;
+if(ok)senha=p;$('pin').value='';$('erro').textContent=ok?'':'Senha incorreta.';if(ok){$('porta').hidden=true;$('f').hidden=true;$('ano').hidden=true;$('editor').hidden=false;scrollTo(0,0)}};
+$('voltar').onclick=()=>{$('editor').hidden=true;$('f').hidden=false;$('ano').hidden=false;scrollTo(0,0)};
+</script>
+</body>
+</html>
